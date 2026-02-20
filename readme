@@ -1,0 +1,91 @@
+-- =========================
+-- PROJETO E-COMMERCE
+-- SCRIPT COMPLETO
+-- =========================
+
+-- =========================
+-- 1. LIMPEZA DO AMBIENTE
+-- =========================
+DROP TABLE IF EXISTS pedidos;
+DROP TABLE IF EXISTS produtos;
+DROP PROCEDURE IF EXISTS sp_venda;
+
+-- =========================
+-- 2. CRIAÇÃO DAS TABELAS
+-- =========================
+
+CREATE TABLE produtos (
+    id INT PRIMARY KEY,
+    nome VARCHAR(50) NOT NULL,
+    estoque INT NOT NULL
+);
+
+CREATE TABLE pedidos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cliente_id INT NOT NULL,
+    data_pedido DATETIME NOT NULL
+);
+
+-- =========================
+-- 3. INSERÇÃO DE DADOS
+-- =========================
+
+INSERT INTO produtos (id, nome, estoque) VALUES
+(1, 'Teclado', 10),
+(2, 'Mouse', 5);
+
+-- =========================
+-- 4. CRIAÇÃO DA PROCEDURE
+-- =========================
+
+DELIMITER //
+
+CREATE PROCEDURE sp_venda(
+    IN p_cli_id INT,
+    IN p_prod_id INT,
+    IN p_qtd INT
+)
+BEGIN
+    -- Verifica se há estoque suficiente
+    IF (SELECT estoque FROM produtos WHERE id = p_prod_id) >= p_qtd THEN
+        
+        -- Registra o pedido
+        INSERT INTO pedidos (cliente_id, data_pedido)
+        VALUES (p_cli_id, NOW());
+
+        -- Atualiza o estoque
+        UPDATE produtos
+        SET estoque = estoque - p_qtd
+        WHERE id = p_prod_id;
+
+        -- Retorno de sucesso
+        SELECT 'Venda realizada com sucesso!' AS Status;
+
+    ELSE
+        -- Retorno de erro
+        SELECT 'Estoque insuficiente!' AS Status;
+    END IF;
+END //
+
+DELIMITER ;
+
+-- =========================
+-- 5. TESTE NORMAL (VENDA POSSÍVEL)
+-- =========================
+
+CALL sp_venda(1, 1, 3);
+
+-- =========================
+-- 6. TESTE DE ERRO (DESAFIO)
+-- =========================
+-- Tentando vender 100 unidades,
+-- mas o estoque do produto é menor
+
+CALL sp_venda(2, 1, 100);
+
+-- =========================
+-- 7. VERIFICAÇÃO DOS RESULTADOS
+-- =========================
+
+SELECT * FROM produtos;
+SELECT * FROM pedidos;
